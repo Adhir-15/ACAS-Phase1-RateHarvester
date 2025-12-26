@@ -1,18 +1,17 @@
 
 from typing import List, Dict, Tuple
+from .config import TARGET_BASKET
 
 class ConfigManager:
     """
     The Configuration Manager (Input Parser)
-    Parses user input string into a list of base currencies.ket, and generates valid currency pairs
+    Parses user input string into a list of base currencies and generates valid currency pairs
     with inversion flags.
     """
     
     # Priority list for standard base currencies (Standard Forex Convention)
     STANDARD_BASES = ['EUR', 'GBP', 'AUD', 'NZD', 'USD', 'CAD', 'CHF']
     
-    TARGET_BASKET = ["USD", "EUR", "GBP", "BWP", "MWK", "ZAR"]
-
     @staticmethod
     def parse_input(base_currencies_str: str) -> List[str]:
         """Parses a comma-separated string of base currencies into a list."""
@@ -30,7 +29,7 @@ class ConfigManager:
         pairs_config = []
         
         for user_base in base_currencies:
-            for user_target in cls.TARGET_BASKET:
+            for user_target in TARGET_BASKET:
                 if user_base == user_target:
                     continue
                 

@@ -69,20 +69,26 @@ class APIFetcher:
                 try:
                     data = response.json()
                 except ValueError:
-                    print(f"Invalid JSON response for {symbol}")
+                    logging.error(f"Invalid JSON response for {symbol}. Response: {response.text}")
                     return None
 
                 # Twelve Data Check
                 if 'rate' in data or 'values' in data:
                     return data
                 elif data.get('code') == 429:
-                    print("API Code 429 (Limit Reached). Entering 60s cooldown...")
+                    logging.warning("API Code 429 (Limit Reached). Entering 60s cooldown...")
                     time.sleep(60)
                     continue
                 else:
-                    print(f"Error fetching {symbol}: {data.get('message', 'Unknown error')}")
+                    logging.error(f"Error fetching {symbol}: {data.get('message', 'Unknown error')}")
                     return None
                     
+            except requests.ConnectionError as e:
+                logging.error(f"Connection error fetching {symbol}: {e}")
+                return None
+            except requests.Timeout as e:
+                logging.error(f"Timeout error fetching {symbol}: {e}")
+                return None
             except requests.RequestException as e:
-                print(f"Network error fetching {symbol}: {e}")
+                logging.error(f"An unexpected network error occurred fetching {symbol}: {e}")
                 return None

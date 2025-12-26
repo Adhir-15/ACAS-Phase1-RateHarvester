@@ -1,5 +1,6 @@
 import sys
 import argparse
+import logging
 from core.config_manager import ConfigManager
 from core.api_fetcher import APIFetcher
 from core.data_serializer import DataSerializer
@@ -7,19 +8,9 @@ from core.data_serializer import DataSerializer
 import os
 from datetime import datetime, timedelta
 
-# Constants
-DEFAULT_API_KEY = ""
-API_KEY_FILE = ".api_key"
+# Configure structured logging
+logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 
-def load_api_key():
-    if os.path.exists(API_KEY_FILE):
-        with open(API_KEY_FILE, "r") as f:
-            return f.read().strip()
-    return None
-
-def save_api_key(key):
-    with open(API_KEY_FILE, "w") as f:
-        f.write(key)
 
 
 def run_agent(base_currencies_str, api_key, start_date=None, end_date=None):
@@ -70,35 +61,23 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Forex Rate Harvester")
     parser.add_argument("--bases", type=str, help="Comma-separated base currencies (e.g. 'ZAR,USD')")
     parser.add_argument("--test", action="store_true", help="Run acceptance tests")
-    parser.add_argument("--apikey", type=str, default=DEFAULT_API_KEY, help="Twelve Data API Key")
     
     args = parser.parse_args()
     
-    # 1. Determine API Key
-    api_key = args.apikey
-    if api_key == DEFAULT_API_KEY:
-        # Check if saved locally
-        saved_key = load_api_key()
-        if saved_key:
-            api_key = saved_key
-            print(f"Loaded API Key from {API_KEY_FILE}")
+    # 1. Determine API Key from environment variable
+    api_key = os.environ.get("TWELVE_DATA_API_KEY")
+    if not api_key:
+        print("Error: TWELVE_DATA_API_KEY environment variable not set.")
+        sys.exit(1)
     
     if args.test:
         run_acceptance_tests(api_key)
     elif args.bases:
         run_agent(args.bases, api_key)
     else:
-        # Default behavior: Prompt user or run help
-        print("No arguments provided. Running interaction mode.")
+        # Default behavior: Prompt user for input
+        print("No arguments provided. Running interactive mode.")
         
-        # KEY PROMPT
-        if api_key == DEFAULT_API_KEY: # Still default, meant wasn't in args or file
-             user_key = input(f"Enter Twelve Data API Key: ")
-             if user_key.strip():
-                 api_key = user_key.strip()
-                 save_api_key(api_key)
-                 print("API Key saved.")
-
         # PAIRS PROMPT
         user_input = input("Enter base currencies (e.g., ZAR, USD): ")
         
@@ -116,8 +95,6 @@ if __name__ == "__main__":
         # Calculate Start Date (365 days ago)
         start_date = end_date - timedelta(days=365)
         
-        # Convert to string for API consistency if needed, but fetcher might handle datetime objects.
-        # Let's pass formatted strings to be safe for API fetcher.
         s_date_str = start_date.strftime("%Y-%m-%d")
         e_date_str = end_date.strftime("%Y-%m-%d")
 

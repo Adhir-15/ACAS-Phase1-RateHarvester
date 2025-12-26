@@ -10,29 +10,36 @@ A Python-based tool to extract historical foreign exchange rates using the Twelv
 
 ## Setup
 
-1.  **Get an API Key**: Sign up at [Twelve Data](https://twelvedata.com/) to get your free API key.
-2.  **Install Python**: Ensure Python 3 is installed on your system.
+1.  **Install Python**: Ensure Python 3 is installed on your system.
+2.  **Get an API Key**: Sign up at [Twelve Data](https://twelvedata.com/) to get your free API key.
+3.  **Set Environment Variable**: Before running the tool, you must set the `TWELVE_DATA_API_KEY` environment variable.
+
+    *   **Windows (Command Prompt)**:
+        ```cmd
+        setx TWELVE_DATA_API_KEY "YOUR_API_KEY"
+        ```
+    *   **Windows (PowerShell)**:
+        ```powershell
+        $env:TWELVE_DATA_API_KEY="YOUR_API_KEY"
+        ```
+    *   **macOS / Linux**:
+        ```bash
+        export TWELVE_DATA_API_KEY="YOUR_API_KEY"
+        ```
 
 ## Usage
 
-### Windows
-Double-click `run_forex_extractor.bat`.
-
-### Mac / Linux
-Double-click `run_forex_extractor.command` or run in terminal:
-```bash
-./run_forex_extractor.command
-```
-
-### First Run
-1.  Enter your Twelve Data API Key when prompted. It will be saved locally to `.api_key`.
-2.  Enter the currency pairs you need (e.g., `USD/ZAR` or `ZAR, USD`).
-3.  Press Enter to fetch data for the past year ending today.
+*   **Run Interactively**:
+    *   Windows: `run_forex_extractor.bat`
+    *   macOS / Linux: `./run_forex_extractor.command`
+*   **Run with Arguments**:
+    ```bash
+    python code/main.py --bases "ZAR,USD"
+    ```
 
 ## Project Structure
-*   `code/`: link to source code (main script and core modules).
-*   `Forex_Output.xlsx`: The generated output file (created after running).
-*   `.api_key`: Local file storing your API key (not ignored by git, keep it safe!).
+*   `code/`: Contains all the Python source code.
+*   `Forex_Output.xlsx`: The generated output file.
 
 ## Core Modules
 *   **ConfigManager**: Handles user input and configuration.
