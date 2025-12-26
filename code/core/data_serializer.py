@@ -1,6 +1,7 @@
 import pandas as pd
 from datetime import datetime
 import logging
+from .config import OUTPUT_FILENAME
 
 class DataSerializer:
     """
@@ -15,22 +16,10 @@ class DataSerializer:
         """
         all_dfs = []
         
-        # 1. Build a cache of available rates (Symbol -> DataFrame)
-        # We need this for cross calculations.
-        rate_cache = {}
-        
-        print("Building Rate Cache...")
-        for item in fetcher_results:
-            api_data = item['api_data']
-            config = item['config']
-            symbol = config['api_symbol']
-            
-            df = self._parse_api_response(api_data)
-            if df is not None and not df.empty:
-                rate_cache[symbol] = df
+        rate_cache = self._build_rate_cache(fetcher_results)
 
         # 2. Process each request manifest based on config
-        print("Processing calculations...")
+        logging.info("Processing calculations...")
         for item in fetcher_results:
             config = item['config']
             user_base = config['user_base']
@@ -79,14 +68,18 @@ class DataSerializer:
                     result_df = result_df[['Rate Date', 'Base Currency', 'Target Currency', 'Rate']]
                     all_dfs.append(result_df)
                 else:
-                    print(f"Warning: Could not calculate rate for {user_base}/{user_target}")
+                    logging.warning(f"Could not calculate rate for {user_base}/{user_target}")
 
+            except KeyError as e:
+                logging.error(f"Missing expected key in data for {user_base}/{user_target}: {e}")
+            except ValueError as e:
+                logging.error(f"Data type error processing {user_base}/{user_target}: {e}")
             except Exception as e:
-                print(f"Error processing {user_base}/{user_target}: {e}")
+                logging.error(f"An unexpected error occurred while processing {user_base}/{user_target}: {e}")
 
         # 3. Create Final DataFrame
         if not all_dfs:
-            print("No data to save.")
+            logging.info("No data to save.")
             return
 
         final_df = pd.concat(all_dfs, ignore_index=True)
@@ -98,13 +91,15 @@ class DataSerializer:
         final_df.sort_values(by=['Base Currency', 'Target Currency', 'Rate Date'], ascending=[True, True, False], inplace=True)
 
         # 4. Export to Excel
-        filename = f"{output_dir}/Forex_Output.xlsx"
+        filename = f"{output_dir}/{OUTPUT_FILENAME}"
         try:
             final_df.to_excel(filename, index=False)
-            print(f"Update Complete. Data saved to {filename}")
+            logging.info(f"Update Complete. Data saved to {filename}")
             print(final_df.head()) # Print preview
+        except IOError as e:
+            logging.error(f"Error saving Excel file to {filename}: {e}")
         except Exception as e:
-            print(f"Error saving Excel file: {e}")
+            logging.error(f"An unexpected error occurred while saving the Excel file: {e}")
 
     def _parse_api_response(self, api_data: dict) -> pd.DataFrame:
         """
@@ -114,7 +109,6 @@ class DataSerializer:
         try:
             if 'values' in api_data:
                 # Time Series
-                # Values: [{'datetime': '2024-12-01', 'close': '18.5'}, ...]
                 df = pd.DataFrame(api_data['values'])
                 df['Rate'] = pd.to_numeric(df['close'])
                 df['Rate Date'] = pd.to_datetime(df['datetime']).dt.strftime('%Y-%m-%d')
@@ -129,6 +123,25 @@ class DataSerializer:
                 return pd.DataFrame([{'Rate Date': date_str, 'Rate': rate}])
             
             return None
-        except Exception as e:
-            print(f"Error parsing API data: {e}")
+        except KeyError as e:
+            logging.error(f"Missing expected key in API data: {e}")
             return None
+        except (ValueError, TypeError) as e:
+            logging.error(f"Data type error parsing API data: {e}")
+            return None
+
+    def _build_rate_cache(self, fetcher_results: list) -> dict:
+        """
+        Builds a cache of API responses to support cross-rate calculations.
+        """
+        logging.info("Building rate cache...")
+        rate_cache = {}
+        for item in fetcher_results:
+            api_data = item['api_data']
+            config = item['config']
+            symbol = config['api_symbol']
+
+            df = self._parse_api_response(api_data)
+            if df is not None and not df.empty:
+                rate_cache[symbol] = df
+        return rate_cache
